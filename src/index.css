@@ -1,1 +1,24 @@
 body { background: #f8f9fa; }
+
+/* ---- Results list: table-like grid on desktop, stacked cards on phones ---- */
+.dms-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr) 110px minmax(0, 2fr) auto;
+  gap: 12px;
+}
+
+.dms-actions { justify-self: end; }
+
+@media (max-width: 767.98px) {
+  .dms-head { display: none; }
+  .dms-row { grid-template-columns: 1fr; gap: 6px; }
+  .dms-actions { justify-self: stretch; display: flex; gap: 6px; }
+  .dms-actions .btn { flex: 1; margin: 0 !important; }
+  .dms-cell[data-label]::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+  }
+}
+
+.dms-scroll { height: min(560px, 70vh); overflow-y: auto; }

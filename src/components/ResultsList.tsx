@@ -11,8 +11,6 @@ interface Props {
   onAddTag: (doc: DocumentRow, tag: string) => void
 }
 
-const GRID = 'minmax(0,2fr) minmax(0,1.3fr) 110px minmax(0,2fr) 300px'
-
 function AddTag({ onAdd, disabled }: { onAdd: (tag: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
@@ -59,21 +57,20 @@ export default function ResultsList({ rows, busyId, onPreview, onDownload, onDel
 
   return (
     <div className="border rounded bg-white">
-      <div style={{ overflowX: 'auto' }}>
-        <div style={{ minWidth: 900 }} role="table" aria-rowcount={rows.length}>
+      <div>
+        <div role="table" aria-rowcount={rows.length}>
           <div
             role="row"
-            className="fw-semibold border-bottom bg-light px-3 py-2"
-            style={{ display: 'grid', gridTemplateColumns: GRID, gap: 12 }}
+            className="dms-row dms-head fw-semibold border-bottom bg-light px-3 py-2"
           >
             <div role="columnheader">File</div>
             <div role="columnheader">Category</div>
             <div role="columnheader">Date</div>
             <div role="columnheader">Tags</div>
-            <div role="columnheader" className="text-end">Actions</div>
+            <div role="columnheader" className="dms-actions">Actions</div>
           </div>
 
-          <div ref={scrollRef} style={{ height: 560, overflowY: 'auto' }}>
+          <div ref={scrollRef} className="dms-scroll">
             <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
               {virtualizer.getVirtualItems().map((v) => {
                 const r = rows[v.index]
@@ -85,31 +82,28 @@ export default function ResultsList({ rows, busyId, onPreview, onDownload, onDel
                     data-index={v.index}
                     role="row"
                     aria-rowindex={v.index + 1}
-                    className={`px-3 py-2 border-bottom align-items-center ${locked ? 'bg-warning-subtle' : ''}`}
+                    className={`dms-row px-3 py-2 border-bottom align-items-center ${locked ? 'bg-warning-subtle' : ''}`}
                     style={{
                       position: 'absolute',
                       top: 0,
                       left: 0,
                       width: '100%',
                       transform: `translateY(${v.start}px)`,
-                      display: 'grid',
-                      gridTemplateColumns: GRID,
-                      gap: 12,
                     }}
                   >
-                    <div role="cell" className="text-break">
+                    <div role="cell" className="dms-cell text-break">
                       {r.fileName}
                       {locked && <span className="badge text-bg-warning ms-2">Uploading…</span>}
                     </div>
-                    <div role="cell">{[r.majorHead, r.minorHead].filter(Boolean).join(' / ')}</div>
-                    <div role="cell" className="text-nowrap">{r.documentDate}</div>
-                    <div role="cell" className="d-flex flex-wrap gap-1">
+                    <div role="cell" className="dms-cell" data-label="Category">{[r.majorHead, r.minorHead].filter(Boolean).join(' / ')}</div>
+                    <div role="cell" className="dms-cell text-nowrap" data-label="Date">{r.documentDate}</div>
+                    <div role="cell" className="dms-cell d-flex flex-wrap gap-1">
                       {r.tags.map((t) => (
                         <span key={t} className="badge text-bg-secondary">{t}</span>
                       ))}
                       <AddTag disabled={locked} onAdd={(tag) => onAddTag(r, tag)} />
                     </div>
-                    <div role="cell" className="text-end text-nowrap">
+                    <div role="cell" className="dms-actions text-nowrap">
                       <button className="btn btn-outline-primary btn-sm me-1" disabled={!r.fileUrl} onClick={() => onPreview(r)}>
                         Preview
                       </button>

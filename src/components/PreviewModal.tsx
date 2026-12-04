@@ -39,7 +39,7 @@ export default function PreviewModal({ doc, onClose, onDownload }: Props) {
   return (
     <>
       <div className="modal d-block" tabIndex={-1} role="dialog" aria-modal="true" aria-label="File preview" onClick={onClose}>
-        <div className="modal-dialog modal-xl modal-dialog-scrollable" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-scrollable" onClick={(e) => e.stopPropagation()}>
           <div className="modal-content">
             <div className="modal-header">
               <h2 className="modal-title h5 text-truncate">{doc.fileName}</h2>

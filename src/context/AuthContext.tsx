@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { tokenStorage } from '../api/client'
+import { tokenStorage, userStorage } from '../api/client'
 import { AuthContext } from './auth-context'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -12,6 +12,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     tokenStorage.clear()
+    userStorage.clear()
     setToken(null)
   }, [])
 

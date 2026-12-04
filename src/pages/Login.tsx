@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ZodError } from 'zod'
 import { generateOtp, validateOtp, extractToken } from '../api/auth'
+import { userStorage } from '../api/client'
 import { useAuth } from '../hooks/useAuth'
 import {
   mobileSchema,
@@ -55,6 +56,7 @@ export default function Login() {
       const res = validateOtpResponseSchema.parse(raw)
       const token = extractToken(res)
       if (!token) throw new Error('Token missing from response')
+      userStorage.set(mobile)
       login(token)
       navigate(from, { replace: true })
     } catch (err) {

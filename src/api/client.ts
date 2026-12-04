@@ -19,6 +19,13 @@ export const tokenStorage = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 }
 
+export const USER_KEY = 'dms_user'
+export const userStorage = {
+  get: () => localStorage.getItem(USER_KEY),
+  set: (id: string) => localStorage.setItem(USER_KEY, id),
+  clear: () => localStorage.removeItem(USER_KEY),
+}
+
 interface PostOptions {
   /** Send the stored token in the `token` header. Default: true. */
   auth?: boolean

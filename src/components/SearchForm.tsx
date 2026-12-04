@@ -32,7 +32,9 @@ export default function SearchForm({ onSearch, loading }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSearch)} noValidate className="card card-body mb-3">
+    <form onSubmit={handleSubmit(onSearch)} noValidate className="card card-outline card-primary mb-3">
+      <div className="card-header"><h3 className="card-title">Filters</h3></div>
+      <div className="card-body">
       <div className="row g-3">
         <div className="col-sm-6 col-lg-3">
           <label htmlFor="s-major" className="form-label">Category</label>
@@ -83,8 +85,10 @@ export default function SearchForm({ onSearch, loading }: Props) {
           />
         </div>
       </div>
-      <div className="mt-3 d-flex gap-2">
+      </div>
+      <div className="card-footer d-grid d-sm-flex gap-2">
         <button className="btn btn-primary" disabled={loading}>
+          <i className="bi bi-search me-1" aria-hidden="true" />
           {loading ? 'Searching…' : 'Search'}
         </button>
         <button type="button" className="btn btn-outline-secondary" onClick={clear}>

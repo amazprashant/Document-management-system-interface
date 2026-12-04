@@ -34,6 +34,13 @@ describe('normalizeSearch', () => {
     expect(r.total).toBe(1)
     expect(r.rows[0].fileName).toBe('b.png')
   })
+  it('strips S3 presigned query params from the file name', () => {
+    const url =
+      'https://bucket.s3.ap-south-1.amazonaws.com/71a0b5b7-f5df-4e2d-a1e8-b2d95b659b42.png?X-Amz-Expires=1800&X-Amz-Signature=abc'
+    const r = normalizeSearch([{ file_url: url }])
+    expect(r.rows[0].fileName).toBe('71a0b5b7-f5df-4e2d-a1e8-b2d95b659b42.png')
+    expect(r.rows[0].fileUrl).toBe(url) // the full signed URL is kept for preview/download
+  })
   it('throws on an unexpected shape', () => {
     expect(() => normalizeSearch('nope')).toThrow()
   })

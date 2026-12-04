@@ -56,7 +56,7 @@ export default function ResultsList({ rows, busyId, onPreview, onDownload, onDel
   })
 
   return (
-    <div className="border rounded bg-white">
+    <div>
       <div>
         <div role="table" aria-rowcount={rows.length}>
           <div
@@ -91,20 +91,20 @@ export default function ResultsList({ rows, busyId, onPreview, onDownload, onDel
                       transform: `translateY(${v.start}px)`,
                     }}
                   >
-                    <div role="cell" className="dms-cell text-break">
+                    <div role="cell" className="dms-cell dms-file text-break">
                       {r.fileName}
                       {locked && <span className="badge text-bg-warning ms-2">Uploading…</span>}
                     </div>
-                    <div role="cell" className="dms-cell" data-label="Category">{[r.majorHead, r.minorHead].filter(Boolean).join(' / ')}</div>
-                    <div role="cell" className="dms-cell text-nowrap" data-label="Date">{r.documentDate}</div>
-                    <div role="cell" className="dms-cell d-flex flex-wrap gap-1">
+                    <div role="cell" className="dms-cell dms-cat" data-label="Category">{[r.majorHead, r.minorHead].filter(Boolean).join(' / ')}</div>
+                    <div role="cell" className="dms-cell dms-date text-nowrap" data-label="Date">{r.documentDate}</div>
+                    <div role="cell" className="dms-cell dms-tags d-flex flex-wrap align-items-center gap-1">
                       {r.tags.map((t) => (
                         <span key={t} className="badge text-bg-secondary">{t}</span>
                       ))}
                       <AddTag disabled={locked} onAdd={(tag) => onAddTag(r, tag)} />
                     </div>
                     <div role="cell" className="dms-actions text-nowrap">
-                      <button className="btn btn-outline-primary btn-sm me-1" disabled={!r.fileUrl} onClick={() => onPreview(r)}>
+                      <button className="btn btn-outline-primary btn-sm me-1" disabled={!r.fileUrl} onClick={() => onPreview(r)} title="Preview" aria-label={`Preview ${r.fileName}`}>
                         Preview
                       </button>
                       <button className="btn btn-outline-success btn-sm me-1" disabled={!r.fileUrl || locked || busyId === r.id} onClick={() => onDownload(r)}>

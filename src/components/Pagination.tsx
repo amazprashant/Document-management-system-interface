@@ -8,7 +8,7 @@ interface Props {
 export default function Pagination({ page, pageSize, total, onChange }: Props) {
   const pages = Math.max(1, Math.ceil(total / pageSize))
   return (
-    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3">
+    <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2">
       <span className="text-muted small">
         Page {page + 1} of {pages} · {total} result{total === 1 ? '' : 's'}
       </span>

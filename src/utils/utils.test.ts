@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toApiDate } from './date'
 import { apiDateToIso, matchesFilters } from './filters'
-import { getFileKind } from './file'
+import { fileNameFromUrl, getFileKind } from './file'
 import { uniqueName } from './zipNames'
 import { emptyFilters, type DocumentRow } from '../schemas/search'
 
@@ -39,6 +39,15 @@ describe('getFileKind', () => {
   it.each([
     ['a.pdf', 'pdf'], ['A.PDF', 'pdf'], ['a.png', 'image'], ['x/a.jpeg?v=1', 'image'], ['a.docx', 'other'], ['noext', 'other'],
   ])('%s -> %s', (name, kind) => expect(getFileKind(name)).toBe(kind))
+})
+
+describe('fileNameFromUrl', () => {
+  it.each([
+    ['https://x/y/a.png?X-Amz=1&b=2', 'a.png'],
+    ['https://x/y/my%20file.pdf#page=2', 'my file.pdf'],
+    ['a.pdf', 'a.pdf'],
+    ['https://x/y/', ''],
+  ])('%s -> %s', (url, name) => expect(fileNameFromUrl(url)).toBe(name))
 })
 
 describe('uniqueName', () => {

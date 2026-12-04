@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { fileNameFromUrl } from '../utils/file'
 import { MAJOR_HEADS, MINOR_HEADS, type MajorHead } from '../constants/categories'
 
 export const PAGE_SIZE = 10
@@ -111,7 +112,7 @@ export function normalizeSearch(raw: unknown): SearchResult {
     const fileUrl = r.file_url ?? r.file_path ?? r.document_path ?? null
     return {
       id: r.document_id ?? r.id ?? String(i),
-      fileName: r.file_name ?? r.document_name ?? fileUrl?.split('/').pop() ?? 'Untitled',
+      fileName: (r.file_name ?? r.document_name ?? (fileUrl ? fileNameFromUrl(fileUrl) : '')) || 'Untitled',
       fileUrl,
       majorHead: r.major_head ?? '',
       minorHead: r.minor_head ?? '',

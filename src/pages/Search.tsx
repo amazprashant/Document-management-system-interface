@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import Pagination from '../components/Pagination'
 import PreviewModal from '../components/PreviewModal'
 import ResultsList from '../components/ResultsList'
 import SearchForm from '../components/SearchForm'
 import { fetchFileBlob } from '../api/files'
+import { useAutoClear } from '../hooks/useAutoClear'
 import { useAddTag, useDeleteDocument } from '../hooks/useDocumentActions'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { useSearch } from '../hooks/useSearch'
@@ -28,6 +29,7 @@ export default function Search() {
   const [notice, setNotice] = useState<Notice | null>(null)
 
   const { data, isFetching, isError, error } = useSearch(filters, page, pageSize, useMock)
+  useAutoClear(notice, useCallback(() => setNotice(null), []))
   const deleteMut = useDeleteDocument()
   const tagMut = useAddTag()
 
@@ -99,8 +101,7 @@ export default function Search() {
 
   return (
     <div>
-      <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-        <h1 className="h4 m-0">Search documents</h1>
+      <div className="d-flex justify-content-sm-end mb-2">
         <div className="form-check form-switch m-0">
           <input
             id="mock"
@@ -113,17 +114,15 @@ export default function Search() {
               setPage(0)
             }}
           />
-          <label htmlFor="mock" className="form-check-label small">
+          <label htmlFor="mock" className="form-check-label small text-secondary">
             Use 1,500 mock rows (test virtualization)
           </label>
         </div>
       </div>
 
-      {!useMock && <SearchForm onSearch={onSearch} loading={isFetching} />}
+      <SearchForm onSearch={onSearch} loading={isFetching} />
 
-      {!online && (
-        <div className="alert alert-warning py-2">You are offline.</div>
-      )}
+      {!online && <div className="alert alert-warning py-2">You are offline.</div>}
       {data?.fromCache && (
         <div className="alert alert-info py-2">
           Offline, showing cached results
@@ -133,49 +132,61 @@ export default function Search() {
       {isError && <div className="alert alert-danger">{friendlyError(error)}</div>}
       {notice && <div className={`alert alert-${notice.type}`}>{notice.text}</div>}
 
-      {data &&
-        (data.rows.length === 0 ? (
-          <p className="text-muted">No documents found.</p>
-        ) : (
-          <>
-            <div className="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
-              <div className="d-flex align-items-center gap-2">
-                {!useMock && (
-                  <>
-                    <label htmlFor="psize" className="small text-muted">Rows per page</label>
-                    <select
-                      id="psize"
-                      className="form-select form-select-sm w-auto"
-                      value={pageSize}
-                      onChange={(e) => {
-                        setPageSize(Number(e.target.value))
-                        setPage(0)
-                      }}
-                    >
-                      {[10, 25, 50, 100, 500].map((n) => <option key={n}>{n}</option>)}
-                    </select>
-                  </>
-                )}
-              </div>
-              <button className="btn btn-success btn-sm" disabled={zipping} onClick={downloadAll}>
-                {zipProgress
-                  ? `Zipping ${zipProgress.done}/${zipProgress.total}…`
-                  : `Download all as ZIP (${data.rows.length})`}
-              </button>
+      {data && (
+        <div className="card card-outline card-primary">
+          <div className="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h3 className="card-title m-0">
+              Results <span className="badge text-bg-primary ms-1">{data.total}</span>
+            </h3>
+            <div className="toolbar-grow d-flex flex-wrap align-items-center gap-2">
+              {!useMock && data.rows.length > 0 && (
+                <>
+                  <label htmlFor="psize" className="small text-muted m-0">Rows per page</label>
+                  <select
+                    id="psize"
+                    className="form-select form-select-sm w-auto"
+                    value={pageSize}
+                    onChange={(e) => {
+                      setPageSize(Number(e.target.value))
+                      setPage(0)
+                    }}
+                  >
+                    {[10, 25, 50, 100, 500].map((n) => <option key={n}>{n}</option>)}
+                  </select>
+                </>
+              )}
+              {data.rows.length > 0 && (
+                <button className="btn btn-success btn-sm" disabled={zipping} onClick={downloadAll}>
+                  <i className="bi bi-file-earmark-zip me-1" aria-hidden="true" />
+                  {zipProgress
+                    ? `Zipping ${zipProgress.done}/${zipProgress.total}…`
+                    : `Download all as ZIP (${data.rows.length})`}
+                </button>
+              )}
             </div>
-            <ResultsList
-              rows={data.rows}
-              busyId={busyId}
-              onPreview={setPreview}
-              onDownload={downloadOne}
-              onDelete={deleteDoc}
-              onAddTag={addTag}
-            />
-          </>
-        ))}
+          </div>
 
-      {data && !useMock && (
-        <Pagination page={page} pageSize={pageSize} total={data.total} onChange={setPage} />
+          {data.rows.length === 0 ? (
+            <div className="card-body text-muted">No documents found.</div>
+          ) : (
+            <div className="card-body p-0">
+              <ResultsList
+                rows={data.rows}
+                busyId={busyId}
+                onPreview={setPreview}
+                onDownload={downloadOne}
+                onDelete={deleteDoc}
+                onAddTag={addTag}
+              />
+            </div>
+          )}
+
+          {!useMock && (
+            <div className="card-footer py-2">
+              <Pagination page={page} pageSize={pageSize} total={data.total} onChange={setPage} />
+            </div>
+          )}
+        </div>
       )}
       <PreviewModal doc={preview} onClose={() => setPreview(null)} onDownload={downloadOne} />
     </div>

@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { simulateFailure } from '../api/mock'
 import { useAuth } from '../hooks/useAuth'
 
-export default function Navbar() {
+export default function Navbar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const { logout } = useAuth()
   const navigate = useNavigate()
   const [fail, setFail] = useState(simulateFailure.get())
@@ -13,49 +13,38 @@ export default function Navbar() {
     navigate('/login', { replace: true })
   }
 
-  const link = ({ isActive }: { isActive: boolean }) =>
-    `nav-link ${isActive ? 'active' : ''}`
-
   return (
-    <nav className="navbar navbar-expand-sm navbar-dark bg-dark">
-      <div className="container">
-        <span className="navbar-brand">DMS</span>
-        <button
-          className="navbar-toggler"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#nav"
-          aria-controls="nav"
-          aria-label="Toggle navigation"
-        >
-          <span className="navbar-toggler-icon" />
-        </button>
-        <div className="collapse navbar-collapse" id="nav">
-          <ul className="navbar-nav me-auto">
-            <li className="nav-item"><NavLink to="/upload" className={link}>Upload</NavLink></li>
-            <li className="nav-item"><NavLink to="/search" className={link}>Search</NavLink></li>
-            <li className="nav-item"><NavLink to="/admin" className={link}>Admin</NavLink></li>
-          </ul>
-          <div className="form-check form-switch text-light me-3 mb-0">
-            <input
-              id="sim-fail"
-              type="checkbox"
-              role="switch"
-              className="form-check-input"
-              checked={fail}
-              onChange={(e) => {
-                simulateFailure.set(e.target.checked)
-                setFail(e.target.checked)
-              }}
-            />
-            <label htmlFor="sim-fail" className="form-check-label small" title="Makes upload, delete and add-tag fail, to test optimistic rollback">
-              Simulate failure
-            </label>
-          </div>
-          <button className="btn btn-outline-light btn-sm" onClick={handleLogout}>
-            Logout
-          </button>
+    <nav className="app-navbar">
+      <button className="nav-icon-btn" onClick={onToggleSidebar} aria-label="Toggle sidebar">
+        <i className="bi bi-list fs-4" aria-hidden="true" />
+      </button>
+
+      <div className="ms-auto d-flex align-items-center gap-3">
+        <div className="form-check form-switch m-0">
+          <input
+            id="sim-fail"
+            type="checkbox"
+            role="switch"
+            className="form-check-input"
+            checked={fail}
+            onChange={(e) => {
+              simulateFailure.set(e.target.checked)
+              setFail(e.target.checked)
+            }}
+          />
+          <label
+            htmlFor="sim-fail"
+            className="form-check-label small text-secondary"
+            title="Makes upload, delete and add-tag fail, to test optimistic rollback"
+          >
+            <span className="d-none d-sm-inline">Simulate failure</span>
+            <i className="bi bi-bug d-sm-none" aria-label="Simulate failure" />
+          </label>
         </div>
+        <button className="btn btn-outline-secondary btn-sm" onClick={handleLogout}>
+          <i className="bi bi-box-arrow-right me-1" aria-hidden="true" />
+          <span className="d-none d-sm-inline">Logout</span>
+        </button>
       </div>
     </nav>
   )

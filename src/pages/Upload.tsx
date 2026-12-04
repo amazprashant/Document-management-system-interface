@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Controller, useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import TagInput from '../components/TagInput'
-import { uploadDocument } from '../api/documents'
+import { useRecentUploads, useUploadDocument } from '../hooks/useUploadDocument'
+import { friendlyError } from '../utils/errors'
 import { userStorage } from '../api/client'
 import { MAJOR_HEADS, MINOR_HEADS, type MajorHead } from '../constants/categories'
 import { uploadFormSchema, type UploadFormValues } from '../schemas/upload'
@@ -24,7 +24,6 @@ const defaults: FormInput = {
 }
 
 export default function Upload() {
-  const qc = useQueryClient()
   const [success, setSuccess] = useState(false)
   const {
     register,
@@ -42,26 +41,31 @@ export default function Upload() {
   const major = watch('major_head')
   const minors = major ? MINOR_HEADS[major] : []
 
-  const mutation = useMutation({
-    mutationFn: (v: UploadFormValues) =>
-      uploadDocument(v.file, {
-        major_head: v.major_head,
-        minor_head: v.minor_head,
-        document_date: toApiDate(v.document_date),
-        document_remarks: v.document_remarks,
-        tags: v.tags.map((tag_name) => ({ tag_name })),
-        user_id: userStorage.get() ?? 'unknown',
-      }),
-    onSuccess: () => {
-      setSuccess(true)
-      reset(defaults)
-      qc.invalidateQueries({ queryKey: ['tags'] })
-    },
-  })
+  const mutation = useUploadDocument()
+  const { data: recent } = useRecentUploads()
 
+  // Optimistic: the document shows up below immediately and is rolled back if the request fails.
   const onSubmit = (v: UploadFormValues) => {
     setSuccess(false)
-    mutation.mutate(v)
+    mutation.mutate(
+      {
+        file: v.file,
+        payload: {
+          major_head: v.major_head,
+          minor_head: v.minor_head,
+          document_date: toApiDate(v.document_date),
+          document_remarks: v.document_remarks,
+          tags: v.tags.map((tag_name) => ({ tag_name })),
+          user_id: userStorage.get() ?? 'unknown',
+        },
+      },
+      {
+        onSuccess: () => {
+          setSuccess(true)
+          reset(defaults)
+        },
+      },
+    )
   }
 
   const cls = (name: keyof FormInput) => `form-control ${errors[name] ? 'is-invalid' : ''}`
@@ -72,7 +76,7 @@ export default function Upload() {
       {success && <div className="alert alert-success py-2">Document uploaded successfully.</div>}
       {mutation.isError && (
         <div className="alert alert-danger py-2">
-          {mutation.error instanceof Error ? mutation.error.message : 'Upload failed'}
+          Upload failed and was rolled back. {friendlyError(mutation.error)}
         </div>
       )}
 
@@ -152,6 +156,27 @@ export default function Upload() {
           {mutation.isPending ? 'Uploading…' : 'Upload'}
         </button>
       </form>
+
+      {recent.length > 0 && (
+        <div className="mt-4">
+          <h2 className="h6">Recent uploads</h2>
+          <ul className="list-group">
+            {recent.map((r) => (
+              <li key={r.id} className="list-group-item d-flex justify-content-between align-items-center">
+                <span className="text-break">
+                  {r.fileName}
+                  <span className="text-muted small"> · {r.majorHead} / {r.minorHead}</span>
+                </span>
+                {r.pending ? (
+                  <span className="badge text-bg-warning">Uploading…</span>
+                ) : (
+                  <span className="badge text-bg-success">Saved</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import type { ZodType } from 'zod'
+
 const BASE_URL = '/api/documentManagement'
 export const TOKEN_KEY = 'dms_token'
 
@@ -26,10 +28,12 @@ export const userStorage = {
   clear: () => localStorage.removeItem(USER_KEY),
 }
 
-interface PostOptions {
+interface PostOptions<T> {
   /** Send the stored token in the `token` header. Default: true. */
   auth?: boolean
   signal?: AbortSignal
+  /** Validate the response at runtime; throws ZodError on mismatch. */
+  schema?: ZodType<T>
 }
 
 /**
@@ -39,7 +43,7 @@ interface PostOptions {
 export async function post<T = unknown>(
   path: string,
   body: unknown,
-  { auth = true, signal }: PostOptions = {},
+  { auth = true, signal, schema }: PostOptions<T> = {},
 ): Promise<T> {
   const headers: Record<string, string> = {}
   const isForm = body instanceof FormData
@@ -74,5 +78,5 @@ export async function post<T = unknown>(
     throw new ApiError(message, res.status, data)
   }
 
-  return data as T
+  return schema ? schema.parse(data) : (data as T)
 }

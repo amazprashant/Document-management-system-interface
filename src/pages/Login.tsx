@@ -2,22 +2,16 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { ZodError } from 'zod'
 import { generateOtp, validateOtp, extractToken } from '../api/auth'
 import { userStorage } from '../api/client'
+import { friendlyError } from '../utils/errors'
 import { useAuth } from '../hooks/useAuth'
 import {
   mobileSchema,
   otpSchema,
-  validateOtpResponseSchema,
   type MobileForm,
   type OtpForm,
 } from '../schemas/auth'
-
-function errorMessage(err: unknown) {
-  if (err instanceof ZodError) return 'Unexpected response from server'
-  return err instanceof Error ? err.message : 'Something went wrong'
-}
 
 export default function Login() {
   const { isAuthenticated, login } = useAuth()
@@ -41,7 +35,7 @@ export default function Login() {
       await generateOtp(mobile_number)
       setMobile(mobile_number)
     } catch (err) {
-      setError(errorMessage(err))
+      setError(friendlyError(err))
     } finally {
       setLoading(false)
     }
@@ -52,15 +46,14 @@ export default function Login() {
     setLoading(true)
     setError(null)
     try {
-      const raw = await validateOtp(mobile, otp)
-      const res = validateOtpResponseSchema.parse(raw)
+      const res = await validateOtp(mobile, otp)
       const token = extractToken(res)
       if (!token) throw new Error('Token missing from response')
       userStorage.set(mobile)
       login(token)
       navigate(from, { replace: true })
     } catch (err) {
-      setError(errorMessage(err))
+      setError(friendlyError(err))
     } finally {
       setLoading(false)
     }

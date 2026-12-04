@@ -1,22 +1,47 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import Pagination from '../components/Pagination'
 import PreviewModal from '../components/PreviewModal'
 import ResultsList from '../components/ResultsList'
-import Pagination from '../components/Pagination'
 import SearchForm from '../components/SearchForm'
-import { useSearch } from '../hooks/useSearch'
 import { fetchFileBlob } from '../api/files'
-import { saveBlob } from '../utils/file'
-import { buildZip } from '../utils/zip'
+import { useAddTag, useDeleteDocument } from '../hooks/useDocumentActions'
+import { useOnlineStatus } from '../hooks/useOnlineStatus'
+import { useSearch } from '../hooks/useSearch'
 import { PAGE_SIZE, type DocumentRow, type SearchFormValues } from '../schemas/search'
+import { friendlyError } from '../utils/errors'
+import { saveBlob } from '../utils/file'
+import { buildZipInWorker } from '../utils/zipClient'
+
+type Notice = { type: 'danger' | 'warning'; text: string }
 
 export default function Search() {
+  const qc = useQueryClient()
+  const online = useOnlineStatus()
   const [filters, setFilters] = useState<SearchFormValues | null>(null)
   const [page, setPage] = useState(0)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
+  const [useMock, setUseMock] = useState(false)
   const [preview, setPreview] = useState<DocumentRow | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [zipping, setZipping] = useState(false)
-  const [notice, setNotice] = useState<{ type: 'danger' | 'warning'; text: string } | null>(null)
-  const { data, isFetching, isError, error } = useSearch(filters, page)
+  const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
+
+  const { data, isFetching, isError, error } = useSearch(filters, page, pageSize, useMock)
+  const deleteMut = useDeleteDocument()
+  const tagMut = useAddTag()
+
+  // Back online: replace cached results with fresh ones.
+  const wasOnline = useRef(online)
+  useEffect(() => {
+    if (online && !wasOnline.current) void qc.invalidateQueries({ queryKey: ['search'] })
+    wasOnline.current = online
+  }, [online, qc])
+
+  const onSearch = (f: SearchFormValues) => {
+    setPage(0)
+    setFilters(f)
+  }
 
   const downloadOne = async (doc: DocumentRow) => {
     if (!doc.fileUrl) return
@@ -25,7 +50,7 @@ export default function Search() {
     try {
       saveBlob(await fetchFileBlob(doc.fileUrl), doc.fileName)
     } catch (err) {
-      setNotice({ type: 'danger', text: err instanceof Error ? err.message : 'Download failed' })
+      setNotice({ type: 'danger', text: friendlyError(err) })
     } finally {
       setBusyId(null)
     }
@@ -33,55 +58,124 @@ export default function Search() {
 
   const downloadAll = async () => {
     if (!data) return
-    setZipping(true)
+    setZipProgress({ done: 0, total: data.rows.length })
     setNotice(null)
     try {
-      const { blob, failed } = await buildZip(data.rows)
+      const { blob, failed } = await buildZipInWorker(data.rows, (done, total) =>
+        setZipProgress({ done, total }),
+      )
       saveBlob(blob, 'documents.zip')
       if (failed.length) {
         setNotice({ type: 'warning', text: `Skipped ${failed.length} file(s): ${failed.join(', ')}` })
       }
     } catch (err) {
-      setNotice({ type: 'danger', text: err instanceof Error ? err.message : 'ZIP failed' })
+      setNotice({ type: 'danger', text: friendlyError(err) })
     } finally {
-      setZipping(false)
+      setZipProgress(null)
     }
   }
 
-  const onSearch = (f: SearchFormValues) => {
-    setPage(0)
-    setFilters(f)
+  const deleteDoc = (doc: DocumentRow) => {
+    if (!window.confirm(`Delete "${doc.fileName}"?`)) return
+    setNotice(null)
+    deleteMut.mutate(doc.id, {
+      onError: (err) =>
+        setNotice({ type: 'danger', text: `Delete failed, change rolled back. ${friendlyError(err)}` }),
+    })
   }
+
+  const addTag = (doc: DocumentRow, tag: string) => {
+    setNotice(null)
+    tagMut.mutate(
+      { id: doc.id, tag },
+      {
+        onError: (err) =>
+          setNotice({ type: 'danger', text: `Tag not saved, change rolled back. ${friendlyError(err)}` }),
+      },
+    )
+  }
+
+  const zipping = zipProgress !== null
 
   return (
     <div>
-      <h1 className="h4 mb-3">Search documents</h1>
-      <SearchForm onSearch={onSearch} loading={isFetching} />
+      <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h1 className="h4 m-0">Search documents</h1>
+        <div className="form-check form-switch m-0">
+          <input
+            id="mock"
+            type="checkbox"
+            role="switch"
+            className="form-check-input"
+            checked={useMock}
+            onChange={(e) => {
+              setUseMock(e.target.checked)
+              setPage(0)
+            }}
+          />
+          <label htmlFor="mock" className="form-check-label small">
+            Use 1,500 mock rows (test virtualization)
+          </label>
+        </div>
+      </div>
 
-      {isError && (
-        <div className="alert alert-danger">
-          {error instanceof Error ? error.message : 'Search failed'}
+      {!useMock && <SearchForm onSearch={onSearch} loading={isFetching} />}
+
+      {!online && (
+        <div className="alert alert-warning py-2">You are offline.</div>
+      )}
+      {data?.fromCache && (
+        <div className="alert alert-info py-2">
+          Offline, showing cached results
+          {data.cachedAt ? ` saved ${new Date(data.cachedAt).toLocaleString()}` : ''}.
         </div>
       )}
-
+      {isError && <div className="alert alert-danger">{friendlyError(error)}</div>}
       {notice && <div className={`alert alert-${notice.type}`}>{notice.text}</div>}
 
-      {data && (
-        <>
-          {data.rows.length === 0 ? (
-            <p className="text-muted">No documents found.</p>
-          ) : (
-            <>
-              <div className="d-flex justify-content-end mb-2">
-                <button className="btn btn-success btn-sm" disabled={zipping} onClick={downloadAll}>
-                  {zipping ? 'Preparing ZIP…' : `Download all as ZIP (${data.rows.length})`}
-                </button>
+      {data &&
+        (data.rows.length === 0 ? (
+          <p className="text-muted">No documents found.</p>
+        ) : (
+          <>
+            <div className="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+              <div className="d-flex align-items-center gap-2">
+                {!useMock && (
+                  <>
+                    <label htmlFor="psize" className="small text-muted">Rows per page</label>
+                    <select
+                      id="psize"
+                      className="form-select form-select-sm w-auto"
+                      value={pageSize}
+                      onChange={(e) => {
+                        setPageSize(Number(e.target.value))
+                        setPage(0)
+                      }}
+                    >
+                      {[10, 25, 50, 100, 500].map((n) => <option key={n}>{n}</option>)}
+                    </select>
+                  </>
+                )}
               </div>
-              <ResultsList rows={data.rows} busyId={busyId} onPreview={setPreview} onDownload={downloadOne} />
-            </>
-          )}
-          <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onChange={setPage} />
-        </>
+              <button className="btn btn-success btn-sm" disabled={zipping} onClick={downloadAll}>
+                {zipProgress
+                  ? `Zipping ${zipProgress.done}/${zipProgress.total}…`
+                  : `Download all as ZIP (${data.rows.length})`}
+              </button>
+            </div>
+            <ResultsList
+              rows={data.rows}
+              busyId={busyId}
+              onPreview={setPreview}
+              onDownload={downloadOne}
+              onDelete={deleteDoc}
+              onAddTag={addTag}
+            />
+          </>
+        ))}
+
+      {data && !useMock && (
+        <Pagination page={page} pageSize={pageSize} total={data.total} onChange={setPage} />
       )}
       <PreviewModal doc={preview} onClose={() => setPreview(null)} onDownload={downloadOne} />
     </div>

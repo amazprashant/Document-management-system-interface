@@ -1,7 +1,7 @@
 import { post } from './client'
-import { normalizeTags } from '../schemas/tags'
+import { normalizeTags, tagsResponseSchema } from '../schemas/tags'
 
 export async function fetchTags(term: string, signal?: AbortSignal): Promise<string[]> {
-  const raw = await post('documentTags', { term }, { signal })
-  return normalizeTags(raw)
+  const res = await post('documentTags', { term }, { signal, schema: tagsResponseSchema })
+  return normalizeTags(res)
 }

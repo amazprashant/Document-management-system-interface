@@ -1,9 +1,12 @@
+import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import { simulateFailure } from '../api/mock'
 import { useAuth } from '../hooks/useAuth'
 
 export default function Navbar() {
   const { logout } = useAuth()
   const navigate = useNavigate()
+  const [fail, setFail] = useState(simulateFailure.get())
 
   const handleLogout = () => {
     logout()
@@ -33,6 +36,22 @@ export default function Navbar() {
             <li className="nav-item"><NavLink to="/search" className={link}>Search</NavLink></li>
             <li className="nav-item"><NavLink to="/admin" className={link}>Admin</NavLink></li>
           </ul>
+          <div className="form-check form-switch text-light me-3 mb-0">
+            <input
+              id="sim-fail"
+              type="checkbox"
+              role="switch"
+              className="form-check-input"
+              checked={fail}
+              onChange={(e) => {
+                simulateFailure.set(e.target.checked)
+                setFail(e.target.checked)
+              }}
+            />
+            <label htmlFor="sim-fail" className="form-check-label small" title="Makes upload, delete and add-tag fail, to test optimistic rollback">
+              Simulate failure
+            </label>
+          </div>
           <button className="btn btn-outline-light btn-sm" onClick={handleLogout}>
             Logout
           </button>

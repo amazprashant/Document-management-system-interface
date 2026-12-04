@@ -88,11 +88,16 @@ export interface DocumentRow {
   remarks: string
   uploadedBy: string
   tags: string[]
+  /** Optimistic row not yet confirmed by the server. */
+  pending?: boolean
 }
 
 export interface SearchResult {
   rows: DocumentRow[]
   total: number
+  /** Set when served from the offline IndexedDB cache. */
+  fromCache?: boolean
+  cachedAt?: number
 }
 
 export function normalizeSearch(raw: unknown): SearchResult {

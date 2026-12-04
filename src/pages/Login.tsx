@@ -128,10 +128,15 @@ export default function Login() {
           <small className="auth-brand-foot">© {YEAR} Document Management System</small>
         </aside>
 
-        <section className="auth-form">
-          <div className="auth-mobile-logo d-md-none">
-            <i className="bi bi-folder2-open" aria-hidden="true" /> <b>DMS</b> Admin
+        <div className="auth-mobile-hero d-md-none">
+          <i className="bi bi-folder2-open auth-mobile-hero-icon" aria-hidden="true" />
+          <div>
+            <div className="auth-mobile-hero-title"><b>DMS</b> Admin</div>
+            <small>Document Management System</small>
           </div>
+        </div>
+
+        <section className="auth-form">
 
           <h1 className="auth-title">Welcome back</h1>
           <p className="text-secondary mb-3">Sign in with a one-time password.</p>

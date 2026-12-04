@@ -98,9 +98,9 @@ export default function Upload() {
         </div>
       )}
 
-      <form key={formKey} onSubmit={handleSubmit(onSubmit)} noValidate className="row g-3">
-        {/* ---------- left: details ---------- */}
-        <div className="col-xl-8">
+      <form key={formKey} onSubmit={handleSubmit(onSubmit)} noValidate className="upload-grid">
+        {/* DOM order = mobile order: details, file, actions, recent */}
+        <div className="ug-details">
           <div className="card card-outline card-primary h-100 mb-0">
             <div className="card-header">
               <h3 className="card-title"><i className="bi bi-card-text me-2 text-primary" aria-hidden="true" />Document details</h3>
@@ -184,21 +184,11 @@ export default function Upload() {
                 </div>
               </div>
             </div>
-            <div className="card-footer d-grid d-sm-flex justify-content-sm-end gap-2">
-              <button type="button" className="btn btn-outline-secondary" onClick={resetForm} disabled={mutation.isPending}>
-                Reset
-              </button>
-              <button className="btn btn-primary" disabled={mutation.isPending}>
-                <i className="bi bi-cloud-arrow-up me-1" aria-hidden="true" />
-                {mutation.isPending ? 'Uploading…' : 'Upload'}
-              </button>
-            </div>
           </div>
         </div>
 
-        {/* ---------- right: file + recent ---------- */}
-        <div className="col-xl-4">
-          <div className="card card-outline card-primary">
+        <div className="ug-file">
+          <div className="card card-outline card-primary mb-0">
             <div className="card-header">
               <label htmlFor="file" className="card-title m-0 required">
                 <i className="bi bi-paperclip me-2 text-primary" aria-hidden="true" />File (PDF or image)
@@ -219,7 +209,19 @@ export default function Upload() {
               />
             </div>
           </div>
+        </div>
 
+        <div className="ug-actions">
+          <button type="button" className="btn btn-outline-secondary" onClick={resetForm} disabled={mutation.isPending}>
+            Reset
+          </button>
+          <button className="btn btn-primary" disabled={mutation.isPending}>
+            <i className="bi bi-cloud-arrow-up me-1" aria-hidden="true" />
+            {mutation.isPending ? 'Uploading…' : 'Upload'}
+          </button>
+        </div>
+
+        <div className="ug-recent">
           <div className="card card-outline card-secondary mb-0">
             <div className="card-header">
               <h3 className="card-title"><i className="bi bi-clock-history me-2 text-secondary" aria-hidden="true" />Recent uploads</h3>

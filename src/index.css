@@ -99,8 +99,6 @@ body { background: #f4f6f9; color: #212529; font-size: 0.95rem; }
 .auth-brand-foot { color: rgba(255, 255, 255, 0.6); }
 
 .auth-form { flex: 1; min-width: 0; padding: 2.5rem 2.25rem; display: flex; flex-direction: column; justify-content: center; }
-.auth-mobile-logo { font-size: 1.5rem; margin-bottom: 1.25rem; text-align: center; }
-.auth-mobile-logo i { color: var(--bs-primary); }
 .auth-title { font-size: 1.75rem; font-weight: 600; margin: 0 0 0.25rem; }
 .otp-input { text-align: center; letter-spacing: 0.5em; font-weight: 600; }
 
@@ -114,10 +112,30 @@ body { background: #f4f6f9; color: #212529; font-size: 0.95rem; }
 .auth-steps li.active span { background: var(--bs-primary); color: #fff; }
 .auth-steps-line { flex: 1; height: 2px; background: #dee2e6; }
 
+/* phones: gradient hero on top, form in a rounded sheet below */
+.auth-mobile-hero { display: flex; align-items: center; gap: 0.9rem; color: #fff; }
+.auth-mobile-hero-icon { font-size: 2.4rem; color: #8ec5ff; line-height: 1; }
+.auth-mobile-hero-title { font-size: 1.5rem; line-height: 1.2; }
+.auth-mobile-hero small { color: rgba(255, 255, 255, 0.8); }
+
 @media (max-width: 767.98px) {
-  .auth-page { align-items: flex-start; padding: 0; background: #fff; }
-  .auth-card { box-shadow: none; border-radius: 0; min-height: 100vh; }
-  .auth-form { padding: 2rem 1.25rem; justify-content: flex-start; }
+  .auth-page {
+    align-items: stretch; padding: 0;
+    background: linear-gradient(160deg, #1d3557 0%, #2a5db0 100%);
+  }
+  .auth-card {
+    flex-direction: column; max-width: none; min-height: 100vh; min-height: 100dvh;
+    background: transparent; box-shadow: none; border-radius: 0; overflow: visible;
+  }
+  .auth-mobile-hero { padding: 2.25rem 1.5rem 3.25rem; }
+  .auth-form {
+    flex: 1; background: #fff; margin-top: -1.5rem; position: relative;
+    border-radius: 1.5rem 1.5rem 0 0; padding: 1.75rem 1.25rem 2rem;
+    justify-content: flex-start;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12);
+  }
+  .auth-title { font-size: 1.5rem; }
+  .auth-form .btn-lg, .auth-form .form-control-lg { min-height: 3rem; } /* comfortable touch targets */
 }
 
 /* ---- user management ---- */
@@ -207,3 +225,20 @@ body { background: #f4f6f9; color: #212529; font-size: 0.95rem; }
 /* ---- required-field marker: red asterisk ---- */
 .required::after { content: ' *'; color: var(--bs-danger); font-weight: 700; }
 .required-note { font-size: 0.8rem; color: var(--bs-secondary-color); margin-bottom: 0.75rem; }
+
+/* ---- upload page grid ----
+   phones / tablets: details -> file -> actions -> recent (Upload button after the file)
+   >= 1200px       : details on the left (rows 1-2), file + recent on the right, actions under details */
+.upload-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+.ug-actions { display: grid; gap: 0.5rem; }
+.ug-details > .card { height: 100%; }
+@media (min-width: 576px) {
+  .ug-actions { display: flex; justify-content: flex-end; }
+}
+@media (min-width: 1200px) {
+  .upload-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+  .ug-details { grid-column: 1; grid-row: 1 / 3; align-self: stretch; }
+  .ug-file { grid-column: 2; grid-row: 1; }
+  .ug-recent { grid-column: 2; grid-row: 2; }
+  .ug-actions { grid-column: 1; grid-row: 3; }
+}
